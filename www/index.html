@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>janashkthi life</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#050a12" />
+  <style>
+    :root {
+      --bg: #050a12;
+      --card: rgba(12, 21, 36, 0.92);
+      --card-2: rgba(20, 34, 56, 0.95);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --red: #e11d48;
+      --green: #10b981;
+      --gold: #fbbf24;
+      --cyan: #22d3ee;
+    }
+
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(900px 360px at 15% -8%, rgba(225, 29, 72, 0.16), transparent 60%),
+        radial-gradient(850px 360px at 85% -4%, rgba(34, 211, 238, 0.12), transparent 60%),
+        var(--bg);
+      padding-bottom: 94px;
+      overflow-x: hidden;
+    }
+
+    #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+
+    #updateBar {
+      display: none; position: sticky; top: 0; z-index: 50;
+      background: linear-gradient(90deg, #0284c7, #059669); color: #fff;
+      padding: 10px 14px; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+
+    #officeTopBar {
+      display: none; position: sticky; top: 56px; z-index: 22;
+      background: rgba(15, 23, 42, 0.96); border-bottom: 1px solid rgba(34, 211, 238, 0.35);
+      padding: 8px 14px; font-size: 0.84rem; color: #e2e8f0;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 25;
+      background: rgba(5, 10, 18, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(251, 191, 36, 0.28);
+      padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .brand { font-weight: 900; font-size: 1.12rem; color: var(--gold); cursor: pointer; user-select: none; letter-spacing: 0.3px; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 800;
+      background: rgba(225, 29, 72, 0.18); border: 1px solid rgba(251, 191, 36, 0.38); color: #fde68a;
+    }
+
+    main { position: relative; z-index: 10; max-width: 720px; margin: 16px auto; padding: 0 12px; }
+    .panel { display: none; } .panel.active { display: block; }
+
+    .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 12px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 13px; text-align: center; }
+    .kpi .l { font-size: 0.78rem; color: var(--muted); }
+    .kpi .v { font-size: 1.24rem; font-weight: 900; margin-top: 4px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 16px; margin-bottom: 12px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 1.02rem; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+
+    input, select, button {
+      border-radius: 14px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text);
+      padding: 12px 14px; font-size: 0.96rem; outline: none;
+    }
+    button { cursor: pointer; font-weight: 800; min-height: 46px; }
+    button.primary { background: linear-gradient(135deg, #10b981, #059669); color: #032216; border: none; }
+    button.festive { background: linear-gradient(135deg, #e11d48, #be123c); color: #fff; border: none; }
+    button.gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #1b1200; border: none; }
+    button.warn { background: rgba(251,191,36,0.16); color: #fde047; border-color: rgba(251,191,36,0.35); }
+    button.danger { background: rgba(225,29,72,0.2); color: #fda4af; border-color: rgba(225,29,72,0.42); }
+
+    .item {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 14px 15px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .tick-btn {
+      width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0;
+      display: grid; place-items: center; font-size: 1.4rem;
+      background: rgba(255,255,255,0.06); border: 2px solid var(--border);
+    }
+    .tick-btn.done { background: rgba(16,185,129,0.22); border-color: var(--green); color: #34d399; }
+
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; margin-left: 6px; }
+    .tag.paid { background: rgba(16,185,129,0.18); color: #34d399; }
+    .tag.pending { background: rgba(251,191,36,0.18); color: #fde047; }
+    .tag.entered { background: rgba(34,211,238,0.18); color: var(--cyan); }
+    .tag.ban { background: rgba(225,29,72,0.22); color: #fda4af; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: rgba(5, 10, 18, 0.96); backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(251, 191, 36, 0.28);
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      padding: 7px 10px calc(7px + env(safe-area-inset-bottom)); gap: 8px;
+    }
+    .nav-btn {
+      background: rgba(255,255,255,0.04); border: 1px solid transparent; color: var(--muted);
+      padding: 10px 6px; border-radius: 14px; font-size: 0.94rem; min-height: 48px;
+    }
+    .nav-btn.active { color: #fde68a; background: rgba(225, 29, 72, 0.24); border-color: rgba(251, 191, 36, 0.42); }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 95; background: rgba(2,6,15,0.88); display: none; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+    #gateScreen, #maintScreen, #shutdownScreen {
+      position: fixed; inset: 0; z-index: 90; background: #050a12;
+      display: none; align-items: center; justify-content: center; padding: 20px; text-align: center;
+    }
+    #gateScreen { display: flex; }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+
+  <div id="updateBar">
+    <div><strong id="updTitle">Update Available</strong> — <span id="updNote"></span></div>
+    <button class="gold" style="min-height:36px;padding:6px 12px;" onclick="applyAppUpdate()">Update Now</button>
+  </div>
+
+  <!-- Reason Popup Modal -->
+  <div class="modal-backdrop" id="reasonModal">
+    <div class="card" style="max-width:400px; width:100%;">
+      <h3 id="reasonTitle" style="color:#fda4af; margin-top:0;">Access Denied</h3>
+      <p id="reasonText" style="margin:8px 0 14px; line-height:1.5;"></p>
+      <button class="gold" style="width:100%;" onclick="closeReasonModal()">හරි</button>
+    </div>
+  </div>
+
+  <!-- Broadcast Popup Modal -->
+  <div class="modal-backdrop" id="broadcastModal">
+    <div class="card" style="max-width:400px; width:100%;">
+      <h3 id="bcTitle" style="color:var(--gold); margin-top:0;">දැනුම්දීම</h3>
+      <p id="bcBody" style="margin:8px 0 14px; line-height:1.5;"></p>
+      <button class="primary" style="width:100%;" onclick="closeBroadcastModal()">OK</button>
+    </div>
+  </div>
+
+  <!-- DB Live Gate -->
+  <div id="gateScreen">
+    <div class="card" style="max-width:420px;">
+      <h2 style="margin-top:0; color:#fda4af;">Database Connection Error</h2>
+      <p class="muted" id="gateMsg">Database එක live නොවන බැවින් පද්ධතිය open කළ නොහැක.</p>
+      <button class="gold" onclick="location.reload()">නැවත උත්සාහ කරන්න</button>
+    </div>
+  </div>
+
+  <!-- Maintenance Screen -->
+  <div id="maintScreen">
+    <div class="card" style="max-width:440px;">
+      <svg width="68" height="68" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" style="margin:0 auto 10px;display:block;">
+        <circle cx="12" cy="5" r="2"/><path d="M12 7v6l-3 5"/><path d="M12 13l3 5"/><path d="M6 10h12"/>
+      </svg>
+      <h2 style="margin:0 0 6px; color:var(--gold);">Maintain in progress</h2>
+      <p class="muted" id="maintText">App සහ System දෙකම තාවකාලිකව නඩත්තු වෙමින් පවතී.</p>
+      <button class="gold" onclick="openSecretFromMaint()">Secret Admin</button>
+    </div>
+  </div>
+
+  <!-- System Shutdown Screen -->
+  <div id="shutdownScreen">
+    <div class="card" style="max-width:440px;">
+      <h2 style="margin-top:0; color:#fda4af;">පද්ධතිය වසා ඇත</h2>
+      <p class="muted" id="shutdownText">System Shutdown ක්‍රියාත්මකයි. සියලුම සේවා තාවකාලිකව නවතා ඇත.</p>
+      <button onclick="openSecretFromMaint()">Recovery Admin</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand" onclick="secretTap()">janashkthi life</div>
+    <div class="pill" id="monthBadge">2026-12</div>
+  </header>
+
+  <div id="officeTopBar"></div>
+
+  <main>
+    <!-- 1. AGENT LOGIN & MARK-ONLY LIST -->
+    <section id="panel-customers" class="panel active">
+      <div id="custGate" class="card">
+        <h3>ඒජන්ට් Login</h3>
+        <div class="stack">
+          <input id="cuUser" placeholder="Agent Username" />
+          <input id="cuPass" type="password" placeholder="Password" />
+          <button class="primary" onclick="loginRole('customers')">ඇතුළු වන්න</button>
+        </div>
+        <div class="muted" id="cuMsg" style="margin-top:8px;"></div>
+      </div>
+
+      <div id="custApp" style="display:none;">
+        <div class="card row">
+          <div><strong id="cuWho"></strong> <span class="muted">(Mark only)</span></div>
+          <button onclick="logoutRole('customers')">Logout</button>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi"><div class="l">මුළු</div><div class="v" id="kTotal">0</div></div>
+          <div class="kpi"><div class="l">ගෙවූ</div><div class="v" style="color:#34d399" id="kPaid">0</div></div>
+          <div class="kpi"><div class="l">ඉතිරි</div><div class="v" style="color:#fde047" id="kDue">0</div></div>
+        </div>
+        <div class="card row">
+          <input id="qSearch" placeholder="නම, පොලිසිය, ෆෝන්..." style="flex:1;min-width:160px;" oninput="renderCustomers()" />
+          <select id="qFilter" onchange="renderCustomers()">
+            <option value="all">සියල්ල</option>
+            <option value="pending">නොගෙවූ</option>
+            <option value="paid">ගෙවූ</option>
+          </select>
+        </div>
+        <div id="customerList"></div>
+      </div>
+    </section>
+
+    <!-- 2. OFFICE CLAIM LOGIN & WORKSPACE (Can Add/Delete Records) -->
+    <section id="panel-office" class="panel">
+      <div id="offGate" class="card">
+        <h3>කාර්යාල Claim Login</h3>
+        <div class="stack">
+          <input id="ofUser" placeholder="Office Username" />
+          <input id="ofPass" type="password" placeholder="Password" />
+          <button class="festive" onclick="loginRole('office')">ඇතුළු වන්න</button>
+        </div>
+        <div class="muted" id="ofMsg" style="margin-top:8px;"></div>
+      </div>
+
+      <div id="offApp" style="display:none;">
+        <div class="card row">
+          <div><strong id="ofWho"></strong></div>
+          <button onclick="logoutRole('office')">Logout</button>
+        </div>
+        <div class="card">
+          <h3>අලුත් Record එකතු කරන්න (Office / Admin Only)</h3>
+          <div class="stack">
+            <input id="cPolicy" placeholder="පොලිසි අංකය" />
+            <input id="cName" placeholder="නම" />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <input id="cPhone" placeholder="ෆෝන්" />
+              <input id="cAmount" type="number" placeholder="වාරිකය (Rs.)" />
+            </div>
+            <input id="cVillage" placeholder="ගම" />
+            <button class="primary" onclick="addCustomer()">Save</button>
+          </div>
+        </div>
+        <div class="card row">
+          <select id="oFilter" onchange="renderOffice()" style="flex:1;">
+            <option value="all">සියල්ල</option>
+            <option value="paid">Paid</option>
+            <option value="pending">Unpaid</option>
+            <option value="not_entered">Enter නොකළ අය</option>
+          </select>
+        </div>
+        <div id="officeList"></div>
+      </div>
+    </section>
+
+    <!-- 3. SECRET ADMIN (Can Add/Delete Records + Full Controls) -->
+    <section id="panel-admin" class="panel">
+      <div id="adminGate" class="card">
+        <h3>Admin PIN</h3>
+        <div class="row">
+          <input id="adminPin" type="password" placeholder="••••" style="flex:1;" />
+          <button class="gold" onclick="unlockAdmin()">Go</button>
+        </div>
+        <div class="muted" id="aMsg" style="margin-top:8px;"></div>
+      </div>
+
+      <div id="adminApp" style="display:none;">
+        <div class="card row">
+          <strong>Master Admin</strong>
+          <div class="row">
+            <button class="primary" onclick="autoNextMonth()">Monthly Change</button>
+            <button onclick="lockAdmin()">Lock</button>
+            <button id="adminExitBtn" onclick="exitAdminToApp()">Exit</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>අලුත් Record එකතු කරන්න (Admin)</h3>
+          <div class="stack">
+            <input id="acPolicy" placeholder="පොලිසි අංකය" />
+            <input id="acName" placeholder="නම" />
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <input id="acPhone" placeholder="ෆෝන්" />
+              <input id="acAmount" type="number" placeholder="වාරිකය (Rs.)" />
+            </div>
+            <input id="acVillage" placeholder="ගම" />
+            <button class="primary" onclick="addCustomerFromAdmin()">Save</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>System Shutdown (පද්ධතිය වසා ඇත)</h3>
+          <div class="stack">
+            <input id="shutdownMsgInput" placeholder="Shutdown message" />
+            <div class="row">
+              <button class="danger" onclick="setShutdown(true)">Shutdown Now</button>
+              <button class="primary" onclick="setShutdown(false)">Restore System</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>PWA / APK Update Broadcast</h3>
+          <div class="stack">
+            <input id="relVersion" placeholder="Release tag" />
+            <input id="relNote" placeholder="Update message" />
+            <button class="gold" onclick="pushReleaseAlert()">Send Update Alert</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Admin PIN & Encryption</h3>
+          <div class="stack">
+            <input id="newAdminPin" placeholder="New Admin PIN" />
+            <input id="encSecret" placeholder="Encryption Passphrase (AES-GCM)" />
+            <button class="primary" onclick="saveAdminSecurity()">Save Security</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Maintain Mode</h3>
+          <div class="stack">
+            <input id="maintMsgInput" placeholder="App & System maintenance message" />
+            <div class="row">
+              <button class="warn" onclick="setMaint(true)">Enable Maintain</button>
+              <button class="primary" onclick="setMaint(false)">Disable Maintain</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Message Template & Publish</h3>
+          <div class="stack">
+            <input id="tplTitle" placeholder="Title ({name}, {policy}, {month})" />
+            <input id="tplBody" placeholder="Body template" />
+            <select id="soundPreset">
+              <option value="bukuboong">Bukuboong</option>
+              <option value="chime">Chime</option>
+              <option value="beep">Beep</option>
+            </select>
+            <input id="publishCustomMsg" placeholder="Publish කරන්න අලුත් message එක" />
+            <div class="row">
+              <button class="gold" onclick="saveNotifyConfig()">Save Template</button>
+              <button class="primary" onclick="publishMessage()">Publish Message</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Accounts (Agent & Office Logins)</h3>
+          <div class="stack" style="margin-bottom:10px;">
+            <select id="uRole">
+              <option value="office">Office Claim Login</option>
+              <option value="customer">Agent Login</option>
+            </select>
+            <input id="uName" placeholder="Username" />
+            <input id="uPass" placeholder="Password" />
+            <input id="uReason" placeholder="Block / Ban Reason" />
+            <button class="primary" onclick="saveAccount()">Add / Update</button>
+          </div>
+          <div id="accountList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn active" id="n-customers" onclick="showPanel('customers')">ඒජන්ට්</button>
+    <button class="nav-btn" id="n-office" onclick="showPanel('office')">කාර්යාල Claim</button>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getDatabase, ref, onValue, set, push, update, remove } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBdTgcmFevr1YzSPkkUnS9K3u07Cd0pfRs",
+      authDomain: "kavinu-4cacc.firebaseapp.com",
+      databaseURL: "https://kavinu-4cacc-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "kavinu-4cacc",
+      storageBucket: "kavinu-4cacc.firebasestorage.app",
+      messagingSenderId: "583100331402",
+      appId: "1:583100331402:web:7e9f8efe7be3f6bb964473",
+      measurementId: "G-TRL8LJFXMY"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // Realistic snow + 6 reindeer sleigh on canvas
+    const canvas = document.getElementById("fxCanvas");
+    const ctx = canvas.getContext("2d");
+    let flakes = [];
+    function resizeFx() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (!flakes.length) {
+        flakes = Array.from({ length: 85 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 0.9 + Math.random() * 2.1,
+          vy: 0.7 + Math.random() * 1.4,
+          vx: -0.35 + Math.random() * 0.45,
+          a: 0.25 + Math.random() * 0.6
+        }));
+      }
+    }
+    window.addEventListener("resize", resizeFx);
+    resizeFx();
+
+    let sleighX = -320;
+    function drawReindeer(x, y, phase) {
+      ctx.save(); ctx.translate(x, y);
+      const bob = Math.sin(phase) * 2.2;
+      ctx.strokeStyle = "rgba(217, 178, 130, 0.85)"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(0, bob, 11, 5.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(110, 74, 46, 0.9)"; ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(9, bob - 2); ctx.lineTo(16, bob - 9); ctx.stroke();
+      ctx.beginPath(); ctx.arc(17, bob - 10, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(120, 82, 52, 0.95)"; ctx.fill();
+      ctx.strokeStyle = "rgba(235, 225, 205, 0.75)"; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(16, bob - 13); ctx.lineTo(14, bob - 20); ctx.moveTo(15, bob - 17); ctx.lineTo(19, bob - 20); ctx.stroke();
+      ctx.strokeStyle = "rgba(95, 62, 38, 0.9)"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-6, bob + 5); ctx.lineTo(-9 + Math.sin(phase) * 3, bob + 13); ctx.moveTo(5, bob + 5); ctx.lineTo(8 - Math.sin(phase) * 3, bob + 13); ctx.stroke();
+      ctx.restore();
+    }
+
+    function loopFx(t) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const f of flakes) {
+        f.y += f.vy; f.x += f.vx + Math.sin(t * 0.001 + f.r) * 0.25;
+        if (f.y > canvas.height) { f.y = -6; f.x = Math.random() * canvas.width; }
+        if (f.x < 0) f.x = canvas.width;
+        ctx.fillStyle = `rgba(226, 238, 250, ${f.a})`;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      }
+      sleighX += 1.15;
+      if (sleighX > canvas.width + 380) sleighX = -380;
+      const baseY = 92 + Math.sin(t * 0.0015) * 6;
+      for (let i = 0; i < 6; i++) {
+        const rx = sleighX + 125 + i * 32;
+        drawReindeer(rx, baseY + 4, t * 0.009 + i * 0.9);
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.35)";
+        ctx.beginPath(); ctx.moveTo(rx - 14, baseY + 3); ctx.lineTo(rx + 14, baseY + 3); ctx.stroke();
+      }
+      ctx.save(); ctx.translate(sleighX, baseY);
+      ctx.fillStyle = "rgba(185, 28, 60, 0.9)";
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(96, 0); ctx.lineTo(108, -12); ctx.lineTo(94, -12); ctx.lineTo(86, -4); ctx.lineTo(12, -4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.7)";
+      ctx.beginPath(); ctx.moveTo(4, 5); ctx.lineTo(104, 5); ctx.stroke();
+      ctx.restore();
+      requestAnimationFrame(loopFx);
+    }
+    requestAnimationFrame(loopFx);
+
+    let dbLive = false;
+    let customers = {};
+    let accounts = { office: {}, customer: {} };
+    let cycleMonth = "2026-12";
+    let adminPin = "20131975";
+    let encPassphrase = "life-default-key";
+    let maint = { enabled: false, message: "App සහ System දෙකම තාවකාලිකව නඩත්තු වෙමින් පවතී." };
+    let shutdownCfg = { enabled: false, message: "System Shutdown ක්‍රියාත්මකයි. සියලුම සේවා තාවකාලිකව නවතා ඇත." };
+    let notifyCfg = { title: "janashkthi life", body: "{name} ({policy}) - {month}", sound: "bukuboong" };
+    let adminUnlocked = false;
+    let secretSession = false;
+    let activePanel = "customers";
+    let officeLoggedIn = false;
+    let lastBroadcastAt = 0, broadcastBootstrapped = false;
+    let lastRelVer = null, relBootstrapped = false;
+    let tapCount = 0, tapTimer = null;
+
+    window.closeReasonModal = () => { document.getElementById("reasonModal").style.display = "none"; };
+    window.closeBroadcastModal = () => { document.getElementById("broadcastModal").style.display = "none"; };
+
+    function showReasonPopup(title, reason) {
+      document.getElementById("reasonTitle").textContent = title;
+      document.getElementById("reasonText").textContent = `හේතුව (Reason): ${reason || "සඳහන් කර නැත."}`;
+      document.getElementById("reasonModal").style.display = "flex";
+    }
+
+    async function getAesKey(secret) {
+      return crypto.subtle.importKey("raw", new TextEncoder().encode(secret.padEnd(32, "0").slice(0, 32)), "AES-GCM", false, ["encrypt", "decrypt"]);
+    }
+    async function encryptText(plain) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await getAesKey(encPassphrase);
+      const buf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(plain));
+      return btoa(String.fromCharCode(...iv)) + ":" + btoa(String.fromCharCode(...new Uint8Array(buf)));
+    }
+    async function decryptText(payload) {
+      try {
+        if (!payload || !payload.includes(":")) return payload;
+        const [ivB64, ctB64] = payload.split(":");
+        const iv = Uint8Array.from(atob(ivB64), c => c.charCodeAt(0));
+        const ct = Uint8Array.from(atob(ctB64), c => c.charCodeAt(0));
+        const key = await getAesKey(encPassphrase);
+        const buf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+        return new TextDecoder().decode(buf);
+      } catch { return payload; }
+    }
+
+    function playSound(preset) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = preset === "beep" ? "square" : "sine";
+        osc.frequency.setValueAtTime(preset === "chime" ? 660 : 180, ctx.currentTime);
+        if (preset === "bukuboong") osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.36);
+      } catch {}
+    }
+
+    function fireNotify(title, body) {
+      playSound(notifyCfg.sound);
+      document.getElementById("bcTitle").textContent = title;
+      document.getElementById("bcBody").textContent = body;
+      document.getElementById("broadcastModal").style.display = "flex";
+      if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body });
+    }
+
+    function updateOfficeTopSummary() {
+      const bar = document.getElementById("officeTopBar");
+      if (!officeLoggedIn || activePanel !== "office" || adminUnlocked) { bar.style.display = "none"; return; }
+      const list = Object.values(customers);
+      const paid = list.filter(c => c.status === "paid").length;
+      const unpaid = list.length - paid;
+      const notEntered = list.filter(c => !c.entered).length;
+      bar.textContent = `Paid: ${paid} • Unpaid: ${unpaid} • Not Entered: ${notEntered}`;
+      bar.style.display = "block";
+    }
+
+    function refreshGates() {
+      document.getElementById("gateScreen").style.display = dbLive ? "none" : "flex";
+      const lockedByShutdown = dbLive && shutdownCfg.enabled && !adminUnlocked && !secretSession;
+      const lockedByMaint = dbLive && !shutdownCfg.enabled && maint.enabled && !adminUnlocked && !secretSession;
+      document.getElementById("shutdownScreen").style.display = lockedByShutdown ? "flex" : "none";
+      document.getElementById("shutdownText").textContent = shutdownCfg.message || "System Shutdown ක්‍රියාත්මකයි.";
+      document.getElementById("maintScreen").style.display = lockedByMaint ? "flex" : "none";
+      document.getElementById("maintText").textContent = maint.message || "App සහ System දෙකම තාවකාලිකව නඩත්තු වෙමින් පවතී.";
+      document.getElementById("bottomNav").style.display = (shutdownCfg.enabled || maint.enabled || secretSession) ? "none" : "grid";
+      document.getElementById("adminExitBtn").style.display = (shutdownCfg.enabled || maint.enabled) ? "none" : "inline-block";
+      updateOfficeTopSummary();
+    }
+
+    window.openSecretFromMaint = () => { secretSession = true; showPanel("admin"); refreshGates(); };
+    window.exitAdminToApp = () => { if ((shutdownCfg.enabled || maint.enabled) && !adminUnlocked) return; secretSession = false; showPanel("customers"); refreshGates(); };
+    window.secretTap = () => { tapCount += 1; clearTimeout(tapTimer); tapTimer = setTimeout(() => { tapCount = 0; }, 1200); if (tapCount >= 5) { tapCount = 0; secretSession = true; showPanel("admin"); refreshGates(); } };
+    if (location.hash === "#admin20131975") setTimeout(() => { secretSession = true; showPanel("admin"); refreshGates(); }, 200);
+
+    window.showPanel = (name) => {
+      if ((shutdownCfg.enabled || maint.enabled) && !adminUnlocked && name !== "admin") return;
+      activePanel = name;
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`panel-${name}`).classList.add("active");
+      const nb = document.getElementById(`n-${name}`);
+      if (nb) nb.classList.add("active");
+      updateOfficeTopSummary();
+    };
+
+    window.applyAppUpdate = async () => {
+      if ("caches" in window) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
+      if ("serviceWorker" in navigator) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) { await reg.update(); if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" }); } }
+      const url = new URL(location.href); url.searchParams.set("v", Date.now().toString()); location.replace(url.toString());
+    };
+
+    onValue(ref(db, ".info/connected"), (s) => { dbLive = s.val() === true; refreshGates(); }, () => { dbLive = false; refreshGates(); });
+
+    onValue(ref(db, "meta"), (s) => {
+      const m = s.val() || {};
+      if (m.cycleMonth) { cycleMonth = m.cycleMonth; document.getElementById("monthBadge").textContent = cycleMonth; }
+      if (m.adminPin) adminPin = m.adminPin;
+      if (m.encPassphrase) encPassphrase = m.encPassphrase;
+      if (m.maintenance) { maint = m.maintenance; document.getElementById("maintMsgInput").value = maint.message || ""; }
+      if (m.shutdown) { shutdownCfg = m.shutdown; document.getElementById("shutdownMsgInput").value = shutdownCfg.message || ""; }
+      if (m.notify) { notifyCfg = m.notify; document.getElementById("tplTitle").value = notifyCfg.title || ""; document.getElementById("tplBody").value = notifyCfg.body || ""; document.getElementById("soundPreset").value = notifyCfg.sound || "bukuboong"; }
+      if (m.broadcast && m.broadcast.at) { if (!broadcastBootstrapped) { lastBroadcastAt = m.broadcast.at; broadcastBootstrapped = true; } else if (m.broadcast.at !== lastBroadcastAt) { lastBroadcastAt = m.broadcast.at; fireNotify(m.broadcast.title || "janashkthi life", m.broadcast.body || ""); } }
+      if (m.release && m.release.version) { if (!relBootstrapped) { lastRelVer = m.release.version; relBootstrapped = true; } else if (m.release.version !== lastRelVer) { lastRelVer = m.release.version; document.getElementById("updTitle").textContent = `Update ${m.release.version}`; document.getElementById("updNote").textContent = m.release.note || "Available"; document.getElementById("updateBar").style.display = "flex"; playSound(notifyCfg.sound); } }
+      refreshGates();
+    });
+
+    onValue(ref(db, "customers"), async (s) => {
+      const raw = s.val() || {}; const out = {};
+      for (const [id, c] of Object.entries(raw)) {
+        if (!c) continue;
+        const name = c.encName ? await decryptText(c.encName) : (c.name || "");
+        const policy = c.encPolicy ? await decryptText(c.encPolicy) : (c.policy || "");
+        if (!name && !policy) continue;
+        out[id] = { ...c, name, policy };
+      }
+      customers = out; renderStats(); renderCustomers(); renderOffice(); updateOfficeTopSummary();
+    });
+
+    onValue(ref(db, "accounts"), (s) => { const v = s.val() || {}; accounts = { office: v.office || {}, customer: v.customer || {} }; renderAccounts(); });
+
+    window.loginRole = async (role) => {
+      if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+      const isCust = role === "customers";
+      const u = document.getElementById(isCust ? "cuUser" : "ofUser").value.trim();
+      const p = document.getElementById(isCust ? "cuPass" : "ofPass").value;
+      const msgEl = document.getElementById(isCust ? "cuMsg" : "ofMsg");
+      const acc = (isCust ? accounts.customer : accounts.office)?.[u];
+      if (!acc || acc.password !== p) return (msgEl.textContent = "Username හෝ Password වැරදියි.");
+      if (acc.deletedTemp) return showReasonPopup("Account Deleted", acc.reason);
+      if (acc.permBan) return showReasonPopup("Permanent Ban", acc.reason);
+      if (acc.blocked) return showReasonPopup("Account Blocked", acc.reason);
+      if (acc.tempBanUntil && Date.now() < acc.tempBanUntil) return showReasonPopup("Temporary Block / Ban", acc.reason);
+      if (isCust) { document.getElementById("cuWho").textContent = u; document.getElementById("custGate").style.display = "none"; document.getElementById("custApp").style.display = "block"; }
+      else { officeLoggedIn = true; document.getElementById("ofWho").textContent = u; document.getElementById("offGate").style.display = "none"; document.getElementById("offApp").style.display = "block"; updateOfficeTopSummary(); }
+      msgEl.textContent = "";
+    };
+
+    window.logoutRole = (role) => {
+      if (role === "customers") { document.getElementById("custGate").style.display = "block"; document.getElementById("custApp").style.display = "none"; }
+      else { officeLoggedIn = false; document.getElementById("offGate").style.display = "block"; document.getElementById("offApp").style.display = "none"; updateOfficeTopSummary(); }
+    };
+
+    async function saveCustomerRecord(policy, name, phone, village, amount) {
+      if (!name || !policy) return alert("නම සහ පොලිසි අංකය අවශ්‍යයි.");
+      await push(ref(db, "customers"), { encPolicy: await encryptText(policy), encName: await encryptText(name), phone, village, amount, status: "pending", entered: false, month: cycleMonth, createdAt: Date.now() });
+    }
+
+    // Office & Admin ONLY can add records (Agent cannot)
+    window.addCustomer = async () => {
+      if (!officeLoggedIn && !adminUnlocked) return alert("Office හෝ Admin permission අවශ්‍යයි.");
+      await saveCustomerRecord(
+        document.getElementById("cPolicy").value.trim(),
+        document.getElementById("cName").value.trim(),
+        document.getElementById("cPhone").value.trim(),
+        document.getElementById("cVillage").value.trim(),
+        Number(document.getElementById("cAmount").value || 0)
+      );
+      ["cPolicy", "cName", "cPhone", "cVillage", "cAmount"].forEach(id => document.getElementById(id).value = "");
+    };
+
+    window.addCustomerFromAdmin = async () => {
+      if (!adminUnlocked) return;
+      await saveCustomerRecord(
+        document.getElementById("acPolicy").value.trim(),
+        document.getElementById("acName").value.trim(),
+        document.getElementById("acPhone").value.trim(),
+        document.getElementById("acVillage").value.trim(),
+        Number(document.getElementById("acAmount").value || 0)
+      );
+      ["acPolicy", "acName", "acPhone", "acVillage", "acAmount"].forEach(id => document.getElementById(id).value = "");
+    };
+
+    window.toggleTick = async (id, status) => { await update(ref(db, `customers/${id}`), { status: status === "paid" ? "pending" : "paid", updatedAt: Date.now() }); };
+    window.officeMarkPaid = async (id, status) => { await update(ref(db, `customers/${id}`), { status: status === "paid" ? "pending" : "paid", claimedAt: Date.now() }); };
+    window.officeToggleEntered = async (id, entered) => { await update(ref(db, `customers/${id}`), { entered: !entered, enteredAt: Date.now() }); };
+
+    window.autoNextMonth = async () => {
+      if (!adminUnlocked) return;
+      const [y, m] = cycleMonth.split("-").map(Number);
+      const d = new Date(y || 2026, (m || 12), 1);
+      const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const updates = { "meta/cycleMonth": next };
+      Object.keys(customers).forEach(id => { updates[`customers/${id}/status`] = "pending"; updates[`customers/${id}/entered`] = false; updates[`customers/${id}/month`] = next; });
+      await update(ref(db), updates);
+      alert(`Monthly change: ${next}`);
+    };
+
+    window.unlockAdmin = () => { if (document.getElementById("adminPin").value === adminPin) { adminUnlocked = true; document.getElementById("adminGate").style.display = "none"; document.getElementById("adminApp").style.display = "block"; refreshGates(); } else document.getElementById("aMsg").textContent = "වැරදියි."; };
+    window.lockAdmin = () => { adminUnlocked = false; secretSession = false; document.getElementById("adminPin").value = ""; document.getElementById("adminApp").style.display = "none"; document.getElementById("adminGate").style.display = "block"; if (!maint.enabled && !shutdownCfg.enabled) showPanel("customers"); refreshGates(); };
+    window.setShutdown = async (enabled) => { if (!adminUnlocked) return; await set(ref(db, "meta/shutdown"), { enabled, message: document.getElementById("shutdownMsgInput").value.trim() || "System Shutdown ක්‍රියාත්මකයි.", updatedAt: Date.now() }); };
+    window.pushReleaseAlert = async () => { if (!adminUnlocked) return; await set(ref(db, "meta/release"), { version: document.getElementById("relVersion").value.trim() || "live", note: document.getElementById("relNote").value.trim() || "Update available", at: Date.now() }); alert("Update alert sent."); };
+    window.saveAdminSecurity = async () => { if (!adminUnlocked) return; await update(ref(db, "meta"), { adminPin: document.getElementById("newAdminPin").value.trim() || adminPin, encPassphrase: document.getElementById("encSecret").value.trim() || encPassphrase }); alert("Saved."); };
+    window.setMaint = async (enabled) => { if (!adminUnlocked) return; await set(ref(db, "meta/maintenance"), { enabled, message: document.getElementById("maintMsgInput").value.trim() || "App සහ System දෙකම තාවකාලිකව නඩත්තු වෙමින් පවතී.", updatedAt: Date.now() }); };
+    window.saveNotifyConfig = async () => { if (!adminUnlocked) return; await set(ref(db, "meta/notify"), { title: document.getElementById("tplTitle").value.trim() || "janashkthi life", body: document.getElementById("tplBody").value.trim() || "{name} ({policy})", sound: document.getElementById("soundPreset").value }); alert("Template saved."); };
+    window.publishMessage = async () => { if (!adminUnlocked) return; const body = document.getElementById("publishCustomMsg").value.trim() || (notifyCfg.body || "").replace("{month}", cycleMonth); await set(ref(db, "meta/broadcast"), { title: notifyCfg.title || "janashkthi life", body, at: Date.now() }); document.getElementById("publishCustomMsg").value = ""; };
+    window.saveAccount = async () => { if (!adminUnlocked) return; const role = document.getElementById("uRole").value, u = document.getElementById("uName").value.trim(), p = document.getElementById("uPass").value, reason = document.getElementById("uReason").value.trim(); if (!u || !p) return alert("Username & Password අවශ්‍යයි."); await set(ref(db, `accounts/${role}/${u}`), { password: p, reason, blocked: false, permBan: false, tempBanUntil: 0, deletedTemp: false }); ["uName","uPass","uReason"].forEach(id => document.getElementById(id).value = ""); };
+    window.modUser = async (role, u, patch) => { if (!adminUnlocked) return; const cur = accounts[role]?.[u] || {}; const reason = prompt("Reason (හේතුව):", cur.reason || "") ?? (cur.reason || ""); await update(ref(db, `accounts/${role}/${u}`), { ...patch, reason }); };
+    window.hardDeleteUser = async (role, u) => { if (!adminUnlocked) return; if (confirm(`${role}/${u} මකන්නද?`)) await remove(ref(db, `accounts/${role}/${u}`)); };
+
+    function renderStats() {
+      const list = Object.values(customers);
+      document.getElementById("kTotal").textContent = list.length;
+      document.getElementById("kPaid").textContent = list.filter(c => c.status === "paid").length;
+      document.getElementById("kDue").textContent = list.filter(c => c.status !== "paid").reduce((s, c) => s + Number(c.amount || 0), 0).toLocaleString();
+    }
+
+    function renderCustomers() {
+      const q = (document.getElementById("qSearch").value || "").toLowerCase(), f = document.getElementById("qFilter").value;
+      const rows = Object.entries(customers).filter(([, c]) => (f === "all" || c.status === f) && `${c.policy || ""} ${c.name || ""} ${c.phone || ""}`.toLowerCase().includes(q));
+      document.getElementById("customerList").innerHTML = rows.map(([id, c]) => `
+        <div class="item">
+          <div>
+            <div><strong>${c.name}</strong> <span class="muted">(${c.policy})</span></div>
+            <div class="muted">${c.village || "-"} • Rs. ${Number(c.amount || 0).toLocaleString()}</div>
+            <span class="tag ${c.status === "paid" ? "paid" : "pending"}">${c.status === "paid" ? "ගෙවූ" : "නොගෙවූ"}</span>
+            ${c.entered ? `<span class="tag entered">Entered</span>` : ""}
+          </div>
+          <button class="tick-btn ${c.status === "paid" ? "done" : ""}" onclick="toggleTick('${id}', '${c.status}')">✓</button>
+        </div>
+      `).join("") || `<div class="card muted">Records නැත.</div>`;
+    }
+
+    function renderOffice() {
+      const f = document.getElementById("oFilter").value;
+      const rows = Object.entries(customers).filter(([, c]) => f === "paid" ? c.status === "paid" : f === "pending" ? c.status !== "paid" : f === "not_entered" ? !c.entered : true);
+      document.getElementById("officeList").innerHTML = rows.map(([id, c]) => `
+        <div class="item">
+          <div><strong>${c.policy}</strong> — ${c.name} <span class="muted">(Rs. ${Number(c.amount || 0).toLocaleString()})</span></div>
+          <div class="row">
+            <button class="primary" onclick="officeMarkPaid('${id}', '${c.status}')">${c.status === "paid" ? "Unclaim" : "Claim"}</button>
+            <button class="gold" onclick="officeToggleEntered('${id}', ${!!c.entered})">${c.entered ? "Undo" : "Entered"}</button>
+          </div>
+        </div>
+      `).join("") || `<div class="card muted">Records නැත.</div>`;
+    }
+
+    function renderAccounts() {
+      const cards = [];
+      for (const role of ["office", "customer"]) {
+        for (const [u, a] of Object.entries(accounts[role] || {})) {
+          const tempOn = a.tempBanUntil && Date.now() < a.tempBanUntil;
+          cards.push(`
+            <div class="card">
+              <div class="row" style="margin-bottom:6px;">
+                <strong>[${role}] ${u}</strong>
+                <div>
+                  ${a.blocked ? `<span class="tag ban">Blocked</span>` : ""}
+                  ${a.permBan ? `<span class="tag ban">Perm Ban</span>` : ""}
+                  ${tempOn ? `<span class="tag ban">Temp Block</span>` : ""}
+                  ${a.deletedTemp ? `<span class="tag ban">Temp Del</span>` : ""}
+                </div>
+              </div>
+              <div class="muted" style="margin-bottom:8px;">Reason: ${a.reason || "-"}</div>
+              <div class="row">
+                <button class="warn" onclick="modUser('${role}','${u}',{blocked:${!a.blocked}})">${a.blocked ? "Unblock" : "Block"}</button>
+                <button class="warn" onclick="modUser('${role}','${u}',{tempBanUntil:${tempOn ? 0 : Date.now() + 86400000}})">${tempOn ? "Unblock Temp" : "Temp Block"}</button>
+                <button class="warn" onclick="modUser('${role}','${u}',{permBan:${!a.permBan}})">${a.permBan ? "Unban" : "Perm Ban"}</button>
+                <button onclick="modUser('${role}','${u}',{deletedTemp:${!a.deletedTemp}})">${a.deletedTemp ? "Restore" : "Temp Del"}</button>
+                <button class="danger" onclick="hardDeleteUser('${role}','${u}')">Delete</button>
+              </div>
+            </div>
+          `);
+        }
+      }
+      document.getElementById("accountList").innerHTML = cards.join("") || `<div class="muted">Accounts නැත.</div>`;
+    }
+  </script>
+</body>
+</html>
